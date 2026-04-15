@@ -1,0 +1,45 @@
+{
+  "name": "@cecilex/drivers",
+  "version": "0.1.0",
+  "description": "Reference compression strategy drivers for cecilex",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    },
+    "./alpha-bytecode": {
+      "import": "./dist/alpha-bytecode.js",
+      "types": "./dist/alpha-bytecode.d.ts"
+    },
+    "./semantic-fold": {
+      "import": "./dist/semantic-fold.js",
+      "types": "./dist/semantic-fold.d.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsc --project tsconfig.json",
+    "dev": "tsc --project tsconfig.json --watch",
+    "test": "vitest run",
+    "lint": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@cecilex/core": "workspace:*",
+    "@modelcontextprotocol/sdk": "^1.29.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.12.0",
+    "typescript": "^5.4.5",
+    "vitest": "^1.5.0"
+  },
+  "peerDependencies": {
+    "ollama": ">=0.5.0"
+  },
+  "peerDependenciesMeta": {
+    "ollama": {
+      "optional": true
+    }
+  }
+}

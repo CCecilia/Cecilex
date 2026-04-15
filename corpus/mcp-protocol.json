@@ -1,0 +1,104 @@
+{
+  "jsonrpc": "2.0",
+  "id": "cecilex-bench-001",
+  "method": "tools/call",
+  "params": {
+    "name": "compress",
+    "arguments": {
+      "strategy": "alpha-bytecode-v2",
+      "payload": {
+        "session": {
+          "id": "sess_7f3a9b2c",
+          "agentRole": "orchestrator",
+          "capabilities": ["planning", "delegation", "memory-retrieval"],
+          "contextWindow": 128000,
+          "model": "gpt-4o-2024-11-20",
+          "temperature": 0.2,
+          "systemPrompt": "You are a highly capable AI orchestrator. Your role is to decompose complex tasks into subtasks, delegate each subtask to a specialized subagent, collect their outputs, and synthesize a final coherent response. Always validate subagent outputs against the original task specification before proceeding.",
+          "tools": [
+            {
+              "name": "delegate",
+              "description": "Delegate a subtask to a named subagent",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "agentId": { "type": "string" },
+                  "task": { "type": "string" },
+                  "context": { "type": "object" },
+                  "expectedOutputSchema": { "type": "object" }
+                },
+                "required": ["agentId", "task"]
+              }
+            },
+            {
+              "name": "retrieve_memory",
+              "description": "Retrieve episodic or semantic memory",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "query": { "type": "string" },
+                  "topK": { "type": "number", "default": 5 },
+                  "memoryType": { "enum": ["episodic", "semantic", "procedural"] }
+                },
+                "required": ["query"]
+              }
+            },
+            {
+              "name": "synthesize",
+              "description": "Merge multiple subagent outputs into a coherent final response",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "outputs": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "agentId": { "type": "string" },
+                        "output": {},
+                        "confidence": { "type": "number" }
+                      }
+                    }
+                  },
+                  "originalTask": { "type": "string" }
+                },
+                "required": ["outputs", "originalTask"]
+              }
+            }
+          ]
+        },
+        "message": {
+          "role": "user",
+          "content": "Analyse the Q3 2024 financial report, identify cost-reduction opportunities, draft a board summary, and generate a data visualisation plan.",
+          "attachments": [
+            {
+              "type": "document",
+              "mimeType": "application/pdf",
+              "uri": "s3://corp-docs/q3-2024-financials.pdf",
+              "sizeBytes": 2456789,
+              "checksum": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            }
+          ]
+        },
+        "routing": {
+          "priority": "HIGH",
+          "maxHops": 4,
+          "timeoutMs": 30000,
+          "retryPolicy": {
+            "maxAttempts": 3,
+            "backoffMs": 1000,
+            "backoffMultiplier": 2.0
+          }
+        }
+      }
+    }
+  },
+  "meta": {
+    "version": "2024-11-05",
+    "trace": {
+      "traceId": "trc_a1b2c3d4e5f6",
+      "spanId": "spn_001",
+      "parentSpanId": null
+    }
+  }
+}

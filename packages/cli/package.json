@@ -1,0 +1,33 @@
+{
+  "name": "@cecilex/cli",
+  "version": "0.1.0",
+  "description": "cecilex CLI — run benchmarks and generate reports",
+  "type": "module",
+  "bin": {
+    "cecilex": "./dist/cli.js"
+  },
+  "main": "./dist/cli.js",
+  "scripts": {
+    "build": "tsc --project tsconfig.json",
+    "dev": "tsc --project tsconfig.json --watch",
+    "start": "node ./dist/cli.js",
+    "test": "vitest run",
+    "lint": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@cecilex/core": "workspace:*",
+    "@cecilex/drivers": "workspace:*",
+    "commander": "^12.0.0",
+    "chalk": "^5.3.0",
+    "ora": "^8.0.1",
+    "fs-extra": "^11.2.0",
+    "asciichart": "^1.5.25",
+    "chokidar": "^3.6.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.4.5",
+    "@types/node": "^20.12.0",
+    "@types/fs-extra": "^11.0.4",
+    "vitest": "^1.5.0"
+  }
+}

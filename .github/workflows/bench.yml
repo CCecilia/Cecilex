@@ -1,0 +1,82 @@
+name: Cecilex Benchmark
+
+on:
+  pull_request:
+    branches: [main, develop]
+  push:
+    branches: [main]
+
+concurrency:
+  group: bench-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  benchmark:
+    name: Run CCS Benchmark
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+      contents: read
+
+    steps:
+      # ── Checkout ───────────────────────────────────────────────────────────
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # ── pnpm ───────────────────────────────────────────────────────────────
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v3
+        with:
+          version: 9
+
+      # ── Node ───────────────────────────────────────────────────────────────
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'pnpm'
+
+      # ── Install ────────────────────────────────────────────────────────────
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # ── Build core + cli ───────────────────────────────────────────────────
+      - name: Build packages
+        run: pnpm --filter @cecilex/core --filter @cecilex/cli run build
+
+      # ── Run benchmark against corpus/ ──────────────────────────────────────
+      - name: Run cecilex benchmark
+        run: |
+          node packages/cli/dist/cli.js run \
+            --corpus ./corpus \
+            --output ./results \
+            --a2a
+
+      # ── Generate PR comment body ───────────────────────────────────────────
+      - name: Generate PR comment
+        id: comment_body
+        run: |
+          COMMENT=$(node packages/cli/dist/cli.js report \
+            --input ./results/results.json \
+            --pr-comment)
+          echo "COMMENT<<EOF" >> $GITHUB_OUTPUT
+          echo "$COMMENT" >> $GITHUB_OUTPUT
+          echo "EOF" >> $GITHUB_OUTPUT
+
+      # ── Post comment to PR ─────────────────────────────────────────────────
+      - name: Comment CCS results on PR
+        if: github.event_name == 'pull_request'
+        uses: marocchino/sticky-pull-request-comment@v2
+        with:
+          header: cecilex-ccs-results
+          message: ${{ steps.comment_body.outputs.COMMENT }}
+
+      # ── Upload results as artifact ─────────────────────────────────────────
+      - name: Upload results.json
+        uses: actions/upload-artifact@v4
+        with:
+          name: cecilex-results-${{ github.sha }}
+          path: results/results.json
+          retention-days: 30
