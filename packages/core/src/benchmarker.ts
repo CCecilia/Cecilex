@@ -48,9 +48,26 @@ export interface LeaderboardEntry {
 // Benchmarker
 // ---------------------------------------------------------------------------
 
+/**
+ * The Benchmarker orchestration engine.
+ *
+ * This class manages the end-to-end lifecycle of a benchmark run, including
+ * setup, individual item execution, score calculation (tallying), and teardown.
+ *
+ * @example
+ * ```typescript
+ * const benchmarker = new Benchmarker({ semanticThreshold: 0.9 });
+ * const leaderboard = await benchmarker.runAll(myStrategies, myCorpus);
+ * ```
+ */
 export class Benchmarker {
   private readonly config: Required<BenchmarkerConfig>;
 
+  /**
+   * Initialises a new Benchmarker instance.
+   *
+   * @param config - Optional configuration overrides for scoring and latency caps.
+   */
   constructor(config: BenchmarkerConfig = {}) {
     this.config = { ...DEFAULT_CONFIG, ...config };
   }
@@ -60,11 +77,12 @@ export class Benchmarker {
   // -------------------------------------------------------------------------
 
   /**
-   * Run a full benchmark cycle against a set of corpus items.
+   * Runs a full benchmark cycle for a single strategy against a corpus.
    *
-   * @param strategy - the compression strategy under test
-   * @param corpus   - items to compress
-   * @returns        - leaderboard entry for this strategy
+   * @param strategy - The compression strategy to benchmark.
+   * @param corpus   - The set of corpus items to compress and decompress.
+   * @returns A Promise resolving to the aggregated leaderboard entry for this strategy.
+   * @throws Will throw if strategy.setup() or core execution fails critically.
    */
   async run(
     strategy: CompressionStrategy,
@@ -91,8 +109,12 @@ export class Benchmarker {
   }
 
   /**
-   * Run multiple strategies against the same corpus and return a sorted
-   * leaderboard (highest CCS first).
+   * Runs multiple strategies against the same corpus in parallel and returns
+   * a sorted leaderboard.
+   *
+   * @param strategies - Array of compression strategies to benchmark.
+   * @param corpus     - The set of corpus items to use as test cases.
+   * @returns A sorted array of leaderboard entries (highest average CCS first).
    */
   async runAll(
     strategies: CompressionStrategy[],
@@ -108,14 +130,19 @@ export class Benchmarker {
   // Lifecycle steps
   // -------------------------------------------------------------------------
 
-  /** Phase 1 — Setup */
+  /**
+   * Phase 1: Setup — calls strategy-specific initialization.
+   */
   private async setup(strategy: CompressionStrategy): Promise<void> {
     if (typeof strategy.setup === 'function') {
       await strategy.setup();
     }
   }
 
-  /** Phase 2 — Execute a single corpus item */
+  /**
+   * Phase 2: Execution — performs the actual compress/decompress roundtrip for an item.
+   * Measures latency and captures outputs for integrity verification.
+   */
   private async executeItem(
     strategy: CompressionStrategy,
     item: CorpusItem,
@@ -153,7 +180,9 @@ export class Benchmarker {
     };
   }
 
-  /** Phase 3 — Tally: apply CCS to every raw result */
+  /**
+   * Phase 3: Tally — applies the Cecilia Compression Score (CCS) formula to raw results.
+   */
   private tally(
     strategy: CompressionStrategy,
     raws: RawBenchmarkResult[],
@@ -161,7 +190,9 @@ export class Benchmarker {
     return raws.map((raw) => computeCCS(raw, strategy.type, this.config));
   }
 
-  /** Phase 4 — Teardown */
+  /**
+   * Phase 4: Teardown — calls strategy-specific cleanup.
+   */
   private async teardown(strategy: CompressionStrategy): Promise<void> {
     if (typeof strategy.teardown === 'function') {
       await strategy.teardown();
@@ -172,6 +203,9 @@ export class Benchmarker {
   // Aggregation
   // -------------------------------------------------------------------------
 
+  /**
+   * Aggregates individual item scores into a high-level leaderboard entry.
+   */
   private aggregate(
     strategy: CompressionStrategy,
     results: ScoredResult[],

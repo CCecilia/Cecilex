@@ -134,10 +134,14 @@ export interface McpDriverOptions {
   startupTimeoutMs?: number;
 }
 
-// ---------------------------------------------------------------------------
-// Helper: extract text from MCP tool result
-// ---------------------------------------------------------------------------
-
+/**
+ * Helper: Extracts text from an MCP tool result.
+ * Supports standard content[0].text shape or a {result: string} fallback.
+ *
+ * @param result - The raw JSON object returned by callTool.
+ * @returns The extracted string payload.
+ * @throws Error if the shape is unrecognized.
+ */
 function extractText(result: unknown): string {
   // MCP CallToolResult: { content: Array<{ type: 'text', text: string }> }
   const r = result as {
@@ -162,8 +166,13 @@ function extractText(result: unknown): string {
 /**
  * Create a CompressionStrategy that benchmarks an MCP server over stdio.
  *
- * The server is spawned ONCE in setup() and remains alive for the whole
- * benchmark run — preserving session state and delta-header accumulation.
+ * This is the universal driver for any compression implementation that adheres
+ * to the MCP protocol. The server process is spawned once during setup() and
+ * remains active until teardown(), allowing for stateful optimizations (like
+ * dictionary warm-up or delta-header accumulation) to be benchmarked accurately.
+ *
+ * @param opts - Configuration options including spawn commands and tool names.
+ * @returns A CompressionStrategy compatible with the Cecilex Benchmarker.
  */
 export function createMcpDriver(opts: McpDriverOptions): CompressionStrategy {
   const {

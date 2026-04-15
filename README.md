@@ -1,154 +1,109 @@
-# cecilex
+# Cecilex — Universal AI Compression Benchmark
 
-> Universal benchmarking suite for AI prompt and MCP compression.
+> Measure, compare, and optimize the functional density of your AI prompts and MCP messages.
 
-[![GitHub Actions](https://img.shields.io/github/actions/workflow/status/your-org/cecilex/bench.yml?label=CCS%20Bench&style=flat-square)](https://github.com/your-org/cecilex/actions)
-[![pnpm](https://img.shields.io/badge/pnpm-workspace-orange?style=flat-square)](https://pnpm.io)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.4-blue?style=flat-square)](https://typescriptlang.org)
+Cecilex is a production-grade benchmarking suite designed to evaluate LLM context compression strategies. It introduces the **Cecilia Compression Score (CCS)**, a composite metric that balances compression ratio, token savings, latency, and semantic integrity.
 
 ---
 
-## What is it?
+## 🚀 The Cecilia Compression Score (CCS)
 
-**cecilex** measures how well a compression strategy preserves the *functional meaning* of an AI prompt or MCP message while reducing token count and latency.
+The CCS provides a standardized way to compare lossless bytecode transpilers against lossy semantic summarizers.
 
-It introduces the **Cecilia Compression Score (CCS)**:
+$$CCS = (Ratio \times 0.4 + TokenSavings \times 0.4 + SpeedFactor \times 0.2) \times IntegrityMultiplier$$
 
-```
-CCS = (Ratio×0.4 + TokenSavings×0.4 + SpeedFactor×0.2) × IntegrityMultiplier
-```
-
-| Component | Description |
-|-----------|-------------|
-| **Ratio** | `originalLength / compressedLength` (normalised to [0,1]) |
-| **TokenSavings** | `(origLen − compLen) / origLen` |
-| **SpeedFactor** | Inverse of normalised roundtrip latency |
-| **IntegrityMultiplier** | `1.0` for LOSSLESS exact match; similarity score ≥ threshold for SEMANTIC; `0.0` otherwise |
-
-A score of **1.0** is perfect. Any integrity failure zeroes the score.
+| Metric | Weighing | Definition |
+| :--- | :--- | :--- |
+| **Ratio** | 40% | $originalLength / compressedLength$ (normalized) |
+| **TokenSavings** | 40% | Tokens removed relative to original |
+| **SpeedFactor** | 20% | Relative latency efficiency |
+| **Integrity** | Multiplier | 1.0 for perfect match (LOSSLESS) or similarity score (SEMANTIC) |
 
 ---
 
-## Monorepo Structure
+## 📦 Monorepo Architecture
 
-```
-cecilex/
-├── apps/
-│   └── dashboard/          ← Vite + Tailwind — Cecilia Leaderboard UI
-├── packages/
-│   ├── core/               ← CCS engine, Benchmarker, A2A simulation
-│   └── cli/                ← cecilex CLI (Commander.js)
-├── corpus/
-│   ├── mcp-protocol.json   ← Deep-nested JSON-RPC MCP example
-│   ├── logic-snippet.ts    ← Complex TypeScript (DI container)
-│   └── long-prompt.md      ← ~2k token orchestrator system prompt
-├── .github/
-│   └── workflows/
-│       └── bench.yml       ← CI/CD: run CCS, comment on PR
-└── pnpm-workspace.yaml
-```
+- **`@cecilex/core`**: The scoring engine and A2A simulation logic.
+- **`@cecilex/cli`**: Command-line interface with watch mode and terminal charting.
+- **`@cecilex/drivers`**: Reference implementations (Alpha-Bytecode, Semantic-Fold).
+- **`@cecilex/dashboard`**: A Vite-powered visualization suite for drill-down analysis.
 
 ---
 
-## Quick Start
+## 🛠️ Setup
 
+### Prerequisites
+- **Node.js**: v24.14.1 or later.
+- **pnpm**: v10.0.0 or later.
+- **Docker**: (Optional) For running the Alpha-Bytecode driver in isolation.
+- **Ollama**: (Optional) For local semantic compression.
+
+### Installation
 ```bash
+# Clone the repository
+git clone git@github.com:CCecilia/Cecilex.git
+cd cecilex
+
 # Install dependencies
 pnpm install
 
 # Build all packages
 pnpm build
-
-# Run benchmark against the sample corpus
-pnpm cecilex -- run --corpus ./corpus
-
-# Generate a report
-pnpm cecilex -- report --input ./results/results.json
-
-# Launch the leaderboard dashboard (dev mode)
-pnpm --filter @cecilex/dashboard run dev
 ```
 
 ---
 
-## CLI Reference
+## 📖 Usage
 
-### `cecilex run`
+### Running Benchmarks
 
-```
-Options:
-  -c, --corpus <path>      Corpus directory          [default: ./corpus]
-  -d, --driver <path>      JS/TS file exporting CompressionStrategy
-  -o, --output <path>      Output directory           [default: ./results]
-  --a2a                    Run Agent-to-Agent simulation
-  --threshold <0-1>        Semantic similarity threshold [default: 0.85]
-  --max-latency <ms>       Speed factor cap           [default: 5000]
-```
-
-### `cecilex report`
-
-```
-Options:
-  -i, --input <path>       results.json path  [default: ./results/results.json]
-  --dashboard              Trigger dashboard build
-  --pr-comment             Output GitHub PR comment markdown to stdout
-```
-
----
-
-## Writing a Strategy Driver
-
-```typescript
-// my-strategy.js (ESM)
-export default {
-  id: 'my-compressor',
-  name: 'My Compressor v1',
-  type: 'LOSSLESS', // or 'SEMANTIC'
-
-  async compress(input) {
-    return myCompress(input);
-  },
-
-  async decompress(compressed) {
-    return myDecompress(compressed);
-  },
-
-  // Optional lifecycle hooks:
-  async setup() { /* load model, warm cache */ },
-  async teardown() { /* release resources */ },
-};
-```
-
-Then run:
+#### 1. Basic Smoke Test
+Run the built-in identity strategy against the default corpus:
 ```bash
-cecilex run --driver ./my-strategy.js --corpus ./corpus
+pnpm cecilex run --corpus ./corpus --chart
 ```
 
----
-
-## Dashboard
-
-The **Cecilia Leaderboard** dashboard shows:
-- Ranked table of strategies by CCS
-- Per-strategy token savings, compression ratio, and integrity pass rate
-- **Cost Savings Calculator** — enter your monthly token spend to see projected savings
-
-Build the dashboard:
+#### 2. Benchmark any MCP Server (The Universal Entry Point)
+Cecilex can benchmark **any** process that speaks the MCP protocol over stdio.
 ```bash
-pnpm --filter @cecilex/dashboard run build
+# Benchmark the Alpha-Bytecode transpiler (via Docker)
+pnpm cecilex run --mcp 'docker run --rm -i swarm-transpiler' --a2a --chart
+
+# Benchmark a local compression server
+pnpm cecilex run --mcp 'bun run ./my-compressor.ts' --mcp-type SEMANTIC
+```
+
+#### 3. Watch Mode
+Automatically re-run benchmarks whenever you edit files in your corpus:
+```bash
+pnpm cecilex run --corpus ./corpus --watch --chart
+```
+
+### Dashboard Visualization
+To launch the interactive dashboard and review A2A traces:
+```bash
+pnpm dev
+# Then open http://localhost:5173
 ```
 
 ---
 
-## CI/CD
+## 🧪 Development
 
-Every pull request automatically:
-1. Installs pnpm and builds `@cecilex/core` + `@cecilex/cli`
-2. Runs `cecilex run --corpus ./corpus --a2a`
-3. Posts the CCS leaderboard table directly as a PR comment
+### Running Tests
+```bash
+pnpm test          # Run all unit tests
+pnpm test:coverage # Check coverage (aiming for >80%)
+```
+
+### Documentation
+Generate the searchable API documentation:
+```bash
+pnpm docs:generate
+# Output is in ./docs/api
+```
 
 ---
 
-## License
-
-MIT © cecilex contributors
+## 📄 License
+MIT © [Cecilia](https://github.com/CCecilia)

@@ -13,6 +13,11 @@ const SUPPORTED_EXTENSIONS = new Set(['.json', '.ts', '.md', '.txt', '.js']);
 
 /**
  * Estimate token count using the ~4 chars/token heuristic.
+ * This is a standard baseline for LLM context estimation when a native
+ * tokenizer is not available.
+ *
+ * @param content - Raw text content.
+ * @returns Estimated token count.
  */
 function estimateTokens(content: string): number {
   return Math.ceil(content.length / 4);
@@ -20,7 +25,12 @@ function estimateTokens(content: string): number {
 
 /**
  * Load all supported files from a directory as CorpusItems.
- * Non-recursive — only reads direct children.
+ *
+ * Supported extensions: .json, .ts, .md, .txt, .js.
+ * This function is non-recursive and only reads direct file children of the directory.
+ *
+ * @param dir - Absolute or relative path to the corpus directory.
+ * @returns An array of CorpusItems ready for benchmarking.
  */
 export function loadCorpus(dir: string): CorpusItem[] {
   const entries = readdirSync(dir);

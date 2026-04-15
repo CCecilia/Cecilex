@@ -46,11 +46,16 @@ function normaliseRatio(ratio: number): number {
 /**
  * Compute the IntegrityMultiplier for a benchmark result.
  *
- * @param mode         - compression mode of the strategy
- * @param original     - original content
- * @param decompressed - decompressed output
- * @param threshold    - similarity threshold for SEMANTIC mode
- * @param similarity   - pre-computed similarity score (optional)
+ * For LOSSLESS mode, returns 1.0 if the strings match perfectly, else 0.0.
+ * For SEMANTIC mode, returns the similarity score if it is above the threshold,
+ * otherwise returns 0.0.
+ *
+ * @param mode         - Compression mode (LOSSLESS or SEMANTIC).
+ * @param original     - The original input text.
+ * @param decompressed - The reconstructed text.
+ * @param threshold    - Similarity threshold for pass/fail.
+ * @param similarity   - Pre-computed similarity score if available.
+ * @returns A multiplier in the [0, 1] range.
  */
 export function computeIntegrityMultiplier(
   mode: CompressionMode,
@@ -70,8 +75,14 @@ export function computeIntegrityMultiplier(
 }
 
 /**
- * Approximate string similarity (Sørensen–Dice on bigrams).
+ * Approximate string similarity using Sørensen–Dice on bigrams.
+ *
  * Used as a lightweight fallback when no external similarity scorer is provided.
+ * Very effective for short prompts and structured data.
+ *
+ * @param a - First string.
+ * @param b - Second string.
+ * @returns A score between 0.0 (no match) and 1.0 (perfect match).
  */
 export function approximateSimilarity(a: string, b: string): number {
   if (a === b) return 1.0;
@@ -113,6 +124,14 @@ export interface CCSComponents {
 
 /**
  * Compute the full Cecilia Compression Score for a raw benchmark result.
+ *
+ * This brings together ratio, token savings, speed, and integrity.
+ * The final score is always clamped to [0, 1].
+ *
+ * @param raw    - Raw metrics from the benchmark run.
+ * @param mode   - Strategy mode.
+ * @param config - Benchmarker configuration.
+ * @returns A ScoredResult containing the final CCS.
  */
 export function computeCCS(
   raw: RawBenchmarkResult,

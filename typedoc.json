@@ -1,0 +1,14 @@
+{
+  "entryPoints": [
+    "packages/core/src/index.ts",
+    "packages/drivers/src/index.ts"
+  ],
+  "out": "docs/api",
+  "plugin": ["typedoc-plugin-markdown"],
+  "hideGenerator": true,
+  "cleanOutputDir": true,
+  "excludeExternals": true,
+  "includeVersion": true,
+  "tsconfig": "tsconfig.base.json",
+  "skipErrorChecking": true
+}
